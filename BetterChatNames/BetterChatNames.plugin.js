@@ -40,7 +40,9 @@ let titleObserver
 module.exports = class BetterChatNames {
     async start() {
         this.settings = Object.assign({}, defaultSettings, Data.load('settings'))
+        const token = this.startToken = {}
         await this.getModules()
+        if (token !== this.startToken) return
 
         this.updateOverrideMap()
         this.observeAppTitle()
@@ -49,6 +51,8 @@ module.exports = class BetterChatNames {
     }
 
     stop() {
+        this.startToken = null
+        clearTimeout(this.debounceTimer)
         titleObserver?.disconnect()
         Patcher.unpatchAll()
         this.refreshChannel()
@@ -148,6 +152,7 @@ module.exports = class BetterChatNames {
     patchSidebar() {
         Patcher.after(modules.sidebar, 'Ay', (_, __, data) => {
             const channelName = findInTree(data, prop => prop?.name, searchOptions)
+            if (!channelName) return
             const channelType = findInTree(data, prop => prop?.channel, searchOptions)?.channel?.type
 
             if (!Object.values(unrestrictedChannels).includes(channelType) || this.settings.patchUnrestricted) // If not a voice/stage channel or patchUnrestricted is enabled
